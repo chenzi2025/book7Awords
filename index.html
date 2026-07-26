@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>称子单词背记默写打卡系统 - 2026外研版七上</title>
+<style>
+:root{
+  --p:#6366f1;--pl:#818cf8;--pd:#4f46e5;--ac:#f59e0b;--su:#10b981;--er:#ef4444;
+  --bg:#f1f5f9;--card:#fff;--t:#1e293b;--t2:#64748b;--bd:#e2e8f0;
+  --sh:0 1px 3px rgba(0,0,0,.08);--shl:0 10px 30px rgba(0,0,0,.1);
+  --r:18px;--rs:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Microsoft YaHei",sans-serif;
+  background:linear-gradient(160deg,#e8ecff 0%,#f0f4ff 25%,#fff5f5 55%,#fdf2f8 80%,#f0f4ff 100%);
+  min-height:100vh;color:var(--t);-webkit-font-smoothing:antialiased;
+}
+.container{max-width:780px;margin:0 auto;padding:16px 18px 40px;}
+
+.checkin-bar{
+  background:var(--card);border-radius:var(--r);padding:14px 20px;
+  box-shadow:var(--shl);margin-bottom:20px;display:flex;align-items:center;
+  gap:14px;flex-wrap:wrap;justify-content:center;
+}
+.ci{text-align:center;min-width:50px}
+.ci .val{font-size:19px;font-weight:800;background:linear-gradient(135deg,var(--p),#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.ci .lbl{font-size:10px;color:var(--t2);margin-top:1px}
+.cb-btn{
+  padding:8px 22px;border-radius:22px;border:none;font-size:13px;font-weight:600;
+  cursor:pointer;background:linear-gradient(135deg,var(--p),#a855f7);color:#fff;
+  box-shadow:0 4px 12px rgba(99,102,241,.25);transition:all .2s;
+}
+.cb-btn:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(99,102,241,.35)}
+.cb-btn:active{transform:scale(.95)}
+.cb-btn.done{background:var(--su);box-shadow:0 4px 12px rgba(16,185,129,.25)}
+
+.header{text-align:center;padding:10px 0}
+.header h1{font-size:22px;font-weight:800;background:linear-gradient(135deg,var(--pd),#7c3aed);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header .sub{font-size:11px;color:var(--t2)}
+.unit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:20px}
+.uc{
+  background:var(--card);border-radius:var(--r);padding:20px 14px;cursor:pointer;
+  transition:all .25s;box-shadow:var(--sh);text-align:center;border:1px solid var(--bd);
+  position:relative;overflow:hidden;
+}
+.uc:hover{transform:translateY(-4px);box-shadow:var(--shl);border-color:var(--pl)}
+.uc:active{transform:scale(.96)}
+.uc .icon{font-size:28px;margin-bottom:6px}
+.uc .name{font-size:13px;font-weight:700}
+.uc .cnt{font-size:11px;color:var(--t2)}
+.uc .bar{height:4px;background:var(--bd);border-radius:2px;margin-top:10px;overflow:hidden}
+.uc .bar-fill{height:100%;background:linear-gradient(90deg,var(--p),#a855f7);border-radius:2px;transition:width .5s}
+.uc .badge{position:absolute;top:7px;right:7px;background:var(--su);color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;font-weight:600}
+.wb-entry{
+  display:block;width:100%;max-width:280px;margin:0 auto 16px;padding:14px;
+  border-radius:var(--r);background:rgba(255,255,255,.7);backdrop-filter:blur(10px);
+  border:2px dashed var(--pl);color:var(--pd);font-size:13px;font-weight:600;
+  cursor:pointer;text-align:center;transition:all .2s;
+}
+.wb-entry:hover{background:rgba(255,255,255,.9);border-style:solid}
+
+.page{display:none}
+.page.active{display:block}
+
+.top-bar{
+  display:flex;align-items:center;gap:10px;margin-bottom:18px;padding:10px 16px;
+  background:var(--card);border-radius:var(--r);box-shadow:var(--sh);flex-wrap:wrap
+}
+.back-btn{background:var(--bg);color:var(--t);border:1px solid var(--bd);padding:7px 14px;border-radius:18px;font-size:12px;cursor:pointer;font-weight:500}
+.back-btn:hover{background:var(--bd)}
+.unit-title{font-size:17px;font-weight:700;flex:1}
+.accent-switch,.mode-tabs{display:flex;gap:3px;background:var(--bg);border-radius:18px;padding:3px}
+.as-btn,.mt-btn{padding:5px 14px;border-radius:16px;font-size:11px;font-weight:600;cursor:pointer;border:none;background:none;color:var(--t2);transition:all .2s;white-space:nowrap}
+.as-btn.active,.mt-btn.active{background:var(--p);color:#fff;box-shadow:0 2px 6px rgba(99,102,241,.3)}
+
+/* 单词卡片 - 上下布局 */
+.wc-wrap{margin-bottom:16px}
+.wc{
+  background:var(--card);border-radius:var(--r);box-shadow:var(--shl);
+  border:1px solid var(--bd);text-align:center;padding:26px 20px 28px;
+}
+.wc-emoji{font-size:80px;margin-bottom:10px;line-height:1.1}
+.wc-en{font-size:46px;font-weight:800;color:var(--t);cursor:pointer;user-select:none;transition:color .2s;letter-spacing:.5px;line-height:1.15}
+.wc-en:hover{color:var(--p)}
+.wc-syl{font-size:20px;color:var(--p);font-weight:600;margin:5px 0 2px}
+.wc-ipa{font-size:16px;color:var(--t2);font-family:"Lucida Sans Unicode","Arial Unicode MS",sans-serif;font-style:italic;margin-bottom:3px}
+.wc-cn{font-size:19px;color:var(--t2)}
+.wc-hint{font-size:11px;color:#c0c0d0;margin-top:8px}
+
+/* 按钮 */
+.action-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+.btn{padding:10px 22px;border-radius:24px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .2s;display:inline-flex;align-items:center;gap:5px}
+.btn:active{transform:scale(.94)}
+.btn-primary{background:var(--p);color:#fff;box-shadow:0 4px 12px rgba(99,102,241,.25)}
+.btn-primary:hover{background:var(--pd)}
+.btn-outline{background:#fff;color:var(--p);border:2px solid var(--p)}
+.btn-outline:hover{background:#eef2ff}
+.btn-rec{background:var(--er);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.4)}50%{box-shadow:0 0 0 12px rgba(239,68,68,0)}}
+.btn-sm{padding:7px 14px;font-size:12px;border-radius:18px}
+.nav-row{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:6px}
+
+/* 星级区域 */
+.star-zone{text-align:center;margin:8px 0 12px}
+.sz-stars{font-size:40px;letter-spacing:6px;display:inline-block}
+.sz-stars .son{color:var(--ac);text-shadow:0 2px 10px rgba(245,158,11,.5);transition:all .3s}
+.sz-stars .soff{color:#d1d5db;transition:all .3s}
+.sz-result{font-size:14px;font-weight:700;margin-top:4px;min-height:20px}
+.sz-result.perfect{color:var(--su)}
+.sz-result.good{color:var(--ac)}
+.sz-result.poor{color:var(--er)}
+.sz-detail{font-size:12px;color:var(--t2);margin-top:3px;min-height:18px}
+
+/* 默写/听写 */
+.dict-area{background:var(--card);border-radius:var(--r);padding:24px;box-shadow:var(--shl);border:1px solid var(--bd)}
+.dp{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.dp .bar{flex:1;height:6px;background:var(--bd);border-radius:3px;overflow:hidden}
+.dp .bf{height:100%;background:linear-gradient(90deg,var(--p),#a855f7);border-radius:3px;transition:width .3s}
+.dp .txt{font-size:12px;color:var(--t2);white-space:nowrap;font-weight:500}
+.dh{text-align:center;margin-bottom:16px;font-size:22px;color:var(--t);font-weight:500;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px}
+.dh .pi{font-size:26px;cursor:pointer;color:var(--p);transition:transform .2s}
+.dh .pi:hover{transform:scale(1.2)}
+.dh .pi.pa{animation:bnc .35s ease}
+@keyframes bnc{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+.dir{display:flex;gap:10px}
+.dir input{flex:1;padding:13px 18px;font-size:19px;border:2px solid var(--bd);border-radius:14px;outline:none;transition:all .2s;background:#f8fafc}
+.dir input:focus{border-color:var(--p);background:#fff;box-shadow:0 0 0 3px rgba(99,102,241,.08)}
+.dir input.correct{border-color:var(--su);background:#ecfdf5}
+.dir input.wrong{border-color:var(--er);background:#fef2f2}
+.df{text-align:center;margin-top:12px;font-size:14px;min-height:26px;font-weight:500}
+.df.correct{color:var(--su)}.df.wrong{color:var(--er)}
+.ds{text-align:center;margin-top:10px;display:flex;gap:8px;justify-content:center}
+
+.rpc{background:var(--card);border-radius:var(--r);padding:30px;text-align:center;box-shadow:var(--shl);border:1px solid var(--bd)}
+.rpc h2{font-size:22px;margin-bottom:12px}
+.big{font-size:60px;font-weight:800;background:linear-gradient(135deg,var(--p),#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.rm{color:var(--t2);margin:6px 0 18px;font-size:13px}
+.wl{text-align:left;max-width:440px;margin:0 auto}
+.wl .wi{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:#fef2f2;border-radius:10px;margin-bottom:5px;gap:8px;font-size:13px}
+.wl .wi .we{font-weight:700;color:var(--er)}
+.wl .wi .wu{color:#94a3b8;font-size:12px}
+
+.wb{background:var(--card);border-radius:var(--r);padding:22px;box-shadow:var(--shl);border:1px solid var(--bd);min-height:280px}
+.wb h3{font-size:17px;margin-bottom:14px}
+.es{text-align:center;padding:50px 0;color:#c0c0d0}
+.es .ei{font-size:44px;margin-bottom:10px}
+.wf{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.wf button{padding:5px 14px;border-radius:16px;font-size:11px;font-weight:500;border:1px solid var(--bd);background:#fff;cursor:pointer;color:var(--t2)}
+.wf button.ac{background:var(--p);color:#fff;border-color:var(--p)}
+.wt{width:100%;border-collapse:collapse}
+.wt th,.wt td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--bd);font-size:13px}
+.wt th{color:var(--t2);font-weight:500;font-size:11px}
+.wt .wc{color:var(--er);font-weight:700}
+.wt .tm{font-size:11px;background:#fef2f2;padding:2px 9px;border-radius:10px;color:var(--er);font-weight:600}
+
+.toast{position:fixed;top:28px;left:50%;transform:translateX(-50%);background:var(--t);color:#fff;padding:11px 26px;border-radius:24px;font-size:13px;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none;font-weight:500;box-shadow:0 8px 28px rgba(0,0,0,.2)}
+.toast.show{opacity:1}
+
+@media(max-width:600px){
+  .wc-en{font-size:34px}
+  .wc-emoji{font-size:60px}
+  .wc-syl{font-size:17px}
+  .top-bar{flex-direction:column;align-items:stretch;gap:6px}
+}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="checkin-bar" id="checkinBar"></div>
+
+<div id="homePage" class="page active">
+<div class="header"><h1>称子英语单词背记默写打卡</h1><div class="sub">外研版七上 · 2026秋季新教材 · 7单元297词</div></div>
+<div class="unit-grid" id="unitGrid"></div>
+<button class="wb-entry" onclick="showWrongBook()">错词本 · 跟进复习</button>
+</div>
+
+<div id="learnPage" class="page">
+<div class="top-bar">
+<button class="back-btn" onclick="goHome()">← 返回</button>
+<span class="unit-title" id="learnTitle"></span>
+<div class="accent-switch">
+<button class="as-btn active" onclick="setAccent('us',event)">美音</button>
+<button class="as-btn" onclick="setAccent('uk',event)">英音</button>
+</div>
+<div class="mode-tabs">
+<button class="mt-btn active" onclick="switchMode('study')">背记</button>
+<button class="mt-btn" onclick="switchMode('dict')">默写</button>
+<button class="mt-btn" onclick="switchMode('listen')">听写</button>
+</div>
+</div>
+
+<div id="studyMode">
+<div class="wc-wrap"><div class="wc">
+<div class="wc-emoji" id="wcEmoji">📖</div>
+<div class="wc-en" id="wcEn" onclick="playSpeech()" title="点击听发音"></div>
+<div class="wc-syl" id="wcSyl"></div>
+<div class="wc-ipa" id="wcIpa"></div>
+<div class="wc-cn" id="wcCn"></div>
+<div class="wc-hint">点击单词听发音 · <span id="accentLabel">美音</span></div>
+</div></div>
+
+<!-- 星级区域（替换原评定按钮） -->
+<div class="star-zone">
+<div class="sz-stars" id="starStars">★★★★★</div>
+<div class="sz-result" id="starResult"></div>
+<div class="sz-detail" id="starDetail"></div>
+</div>
+
+<div class="action-row">
+<button class="btn btn-outline" onclick="playSpeech()">🔊 听发音</button>
+<button class="btn btn-outline" id="recBtn" onclick="toggleRecord()">🎤 朗读录音</button>
+</div>
+<div class="nav-row">
+<button class="btn btn-sm btn-outline" onclick="prevWord()">← 上一个</button>
+<span style="font-size:13px;color:var(--t2)" id="navPos"></span>
+<button class="btn btn-sm btn-outline" onclick="nextWord()">下一个 →</button>
+</div>
+</div>
+
+<div id="dictMode" style="display:none">
+<div class="dict-area"><div class="dp"><div class="bar"><div class="bf" id="dictBar" style="width:0%"></div></div><span class="txt" id="dictPos">0/0</span></div>
+<div class="dh" id="dictHint"></div>
+<div class="dir"><input id="dictInput" placeholder="输入英文单词..." autocomplete="off" autocapitalize="off"><button class="btn btn-primary btn-sm" onclick="checkDict()">确认</button></div>
+<div class="df" id="dictFeedback"></div><div class="ds"><button class="btn btn-sm btn-outline" onclick="skipDict()">跳过</button></div></div>
+</div>
+
+<div id="listenMode" style="display:none">
+<div class="dict-area"><div class="dp"><div class="bar"><div class="bf" id="listenBar" style="width:0%"></div></div><span class="txt" id="listenPos">0/0</span></div>
+<div class="dh"><span class="pi" id="listenIcon" onclick="playListenAudio()">🔊</span><span style="color:var(--t2);font-size:15px">听发音，输入单词</span></div>
+<div class="dir"><input id="listenInput" placeholder="输入你听到的单词..." autocomplete="off" autocapitalize="off"><button class="btn btn-primary btn-sm" onclick="checkListen()">确认</button></div>
+<div class="df" id="listenFeedback"></div><div class="ds"><button class="btn btn-sm btn-outline" onclick="playListenAudio()">🔁 再听</button><button class="btn btn-sm btn-outline" onclick="skipListen()">跳过</button></div></div>
+</div>
+</div>
+
+<div id="resultPage" class="page">
+<div class="rpc"><h2 id="resultTitle"></h2><div class="big" id="resultScore"></div><div class="rm" id="resultMeta"></div><div class="wl" id="resultWrong"></div>
+<div style="margin-top:18px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+<button class="btn btn-primary" onclick="retryWrong()">重默错词</button><button class="btn btn-outline" onclick="restartCurrent()">全部重默</button><button class="btn btn-outline" onclick="goHome()">返回首页</button></div></div></div>
+
+<div id="wrongBookPage" class="page">
+<div class="top-bar"><button class="back-btn" onclick="goHome()">← 返回</button><span class="unit-title">错词本</span></div>
+<div class="wb"><div class="wf" id="wrongFilter"></div><div id="wrongContent"></div></div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const VOCAB={"units": [{"unit_name": "Starter", "words": [{"english": "ready", "chinese": "准备好（做某事）的", "ipa": "ˈrɛdi", "syllables": "rea·dy", "emoji": "✅"}, {"english": "textbook", "chinese": "教科书，教材，课本", "ipa": "ˈtɛkstˌbʊk", "syllables": "tex·tboo·k", "emoji": "📚"}, {"english": "eraser", "chinese": "橡皮", "ipa": "ɪˈreɪsər", "syllables": "e·ra·ser", "emoji": "🧹"}, {"english": "junior", "chinese": "低年级的", "ipa": "ˈʤunjər", "syllables": "ju·nio·r", "emoji": "🏫"}, {"english": "junior high", "chinese": "初级中学", "ipa": "ˈʤunjər haɪ", "syllables": "ju·nio·r / hig·h", "emoji": "🏫"}, {"english": "geography", "chinese": "地理", "ipa": "ʤiˈɑgrəfi", "syllables": "geo·grap·hy", "emoji": "🌍"}, {"english": "biology", "chinese": "生物", "ipa": "baɪˈɑləʤi", "syllables": "bio·log·y", "emoji": "🧬"}, {"english": "history", "chinese": "历史", "ipa": "ˈhɪstəri", "syllables": "his·tor·y", "emoji": "📜"}, {"english": "grey", "chinese": "灰色的", "ipa": "greɪ", "syllables": "grey", "emoji": "🩶"}, {"english": "jacket", "chinese": "夹克，短上衣", "ipa": "ˈʤækɪt", "syllables": "jac·ket", "emoji": "🧥"}, {"english": "scarf", "chinese": "围巾；头巾；披肩", "ipa": "skɑrf", "syllables": "scar·f", "emoji": "🧣"}, {"english": "red scarf", "chinese": "红领巾", "ipa": "rɛd skɑrf", "syllables": "red / scar·f", "emoji": "🔴"}, {"english": "T-shirt", "chinese": "T恤衫，短袖运动衫", "ipa": "ˈtiˌsərt", "syllables": "t-shir·t", "emoji": "📖"}, {"english": "uniform", "chinese": "制服", "ipa": "ˈjunəˌfɔrm", "syllables": "u·ni·for·m", "emoji": "🥋"}, {"english": "school uniform", "chinese": "校服", "ipa": "skul ˈjunəˌfɔrm", "syllables": "schoo·l / u·ni·for·m", "emoji": "🥋"}, {"english": "of course", "chinese": "当然", "ipa": "əv kɔrs", "syllables": "of / cou·rse", "emoji": "📖"}, {"english": "forget", "chinese": "忘记，遗忘", "ipa": "fərˈgɛt", "syllables": "for·get", "emoji": "🤷"}, {"english": "building", "chinese": "建筑物", "ipa": "ˈbɪldɪŋ", "syllables": "bui·ldin·g", "emoji": "🏢"}, {"english": "teaching building", "chinese": "教学楼", "ipa": "ˈtiʧɪŋ ˈbɪldɪŋ", "syllables": "tea·chin·g / bui·ldin·g", "emoji": "🏢"}, {"english": "dining hall", "chinese": "食堂", "ipa": "ˈdaɪnɪŋ hɔl", "syllables": "di·nin·g / hal·l", "emoji": "📖"}, {"english": "together", "chinese": "一起，共同，一齐，一块儿", "ipa": "təˈgɛðər", "syllables": "to·get·her", "emoji": "🤝"}, {"english": "lab", "chinese": "实验室", "ipa": "læb", "syllables": "lab", "emoji": "📖"}, {"english": "start", "chinese": "开始", "ipa": "stɑrt", "syllables": "star·t", "emoji": "▶️"}, {"english": "each other", "chinese": "互相，彼此", "ipa": "iʧ ˈəðər", "syllables": "ea·ch / ot·her", "emoji": "📖"}, {"english": "everyone", "chinese": "每个人，人人", "ipa": "ˈɛvriˌwən", "syllables": "e·ver·yo·ne", "emoji": "📖"}, {"english": "explore", "chinese": "探索；探讨，探究", "ipa": "ɪkˈsplɔr", "syllables": "ex·plo·re", "emoji": "📖"}, {"english": "fun", "chinese": "乐趣", "ipa": "fən", "syllables": "fun", "emoji": "📖"}, {"english": "introduce", "chinese": "介绍", "ipa": "ˌɪntrəˈdus", "syllables": "in·tro·du·ce", "emoji": "📖"}, {"english": "yourself", "chinese": "你自己", "ipa": "ˈjɔrsɛlf", "syllables": "you·rsel·f", "emoji": "📖"}, {"english": "hobby", "chinese": "业余爱好，嗜好", "ipa": "ˈhɑbi", "syllables": "hob·by", "emoji": "📖"}, {"english": "a bit", "chinese": "有点儿，稍微", "ipa": "ə bɪt", "syllables": "a / bit", "emoji": "📖"}, {"english": "nervous", "chinese": "神经紧张的；焦虑不安的", "ipa": "ˈnərvəs", "syllables": "ner·vou·s", "emoji": "📖"}, {"english": "join", "chinese": "成为……的一员，加入", "ipa": "ʤɔɪn", "syllables": "joi·n", "emoji": "📖"}, {"english": "team", "chinese": "(游戏或体育比赛的)队", "ipa": "tim", "syllables": "tea·m", "emoji": "📖"}, {"english": "take part in", "chinese": "参加，参与", "ipa": "teɪk pɑrt ɪn", "syllables": "ta·ke / par·t / in", "emoji": "✋"}]}, {"unit_name": "Unit 1", "words": [{"english": "without", "chinese": "缺乏，没有", "ipa": "wɪˈθaʊt", "syllables": "wit·hou·t", "emoji": "📖"}, {"english": "sentence", "chinese": "句子", "ipa": "ˈsɛntəns", "syllables": "sen·ten·ce", "emoji": "📖"}, {"english": "point", "chinese": "(用手或细的物体)指", "ipa": "pɔɪnt", "syllables": "poi·nt", "emoji": "📖"}, {"english": "point out", "chinese": "指出，指明", "ipa": "pɔɪnt aʊt", "syllables": "poi·nt / ou·t", "emoji": "📖"}, {"english": "mistake", "chinese": "错误", "ipa": "mɪˈsteɪk", "syllables": "mis·ta·ke", "emoji": "📖"}, {"english": "polite", "chinese": "有礼貌的，客气的", "ipa": "pəˈlaɪt", "syllables": "po·li·te", "emoji": "📖"}, {"english": "mind", "chinese": "头脑；思想，思维", "ipa": "maɪnd", "syllables": "min·d", "emoji": "📖"}, {"english": "hers", "chinese": "她的", "ipa": "hərz", "syllables": "her·s", "emoji": "📖"}, {"english": "dry", "chinese": "干的，干燥的", "ipa": "draɪ", "syllables": "dry", "emoji": "📖"}, {"english": "meaning", "chinese": "意义，意思，含义", "ipa": "ˈminɪŋ", "syllables": "mea·nin·g", "emoji": "📖"}, {"english": "fact", "chinese": "事实；真相", "ipa": "fækt", "syllables": "fac·t", "emoji": "📖"}, {"english": "in fact", "chinese": "事实上", "ipa": "ɪn fækt", "syllables": "in / fac·t", "emoji": "📖"}, {"english": "need", "chinese": "需要", "ipa": "nid", "syllables": "nee·d", "emoji": "📖"}, {"english": "remember", "chinese": "记住，记得", "ipa": "rɪˈmɛmbər", "syllables": "re·mem·ber", "emoji": "🧠"}, {"english": "really", "chinese": "确实地，的确", "ipa": "ˈrɪli", "syllables": "rea·lly", "emoji": "📖"}, {"english": "important", "chinese": "重要的，重大的", "ipa": "ˌɪmˈpɔrtənt", "syllables": "im·por·tan·t", "emoji": "⭐"}, {"english": "plan", "chinese": "计划", "ipa": "plæn", "syllables": "plan", "emoji": "📖"}, {"english": "problem", "chinese": "问题，难题；困难", "ipa": "ˈprɑbləm", "syllables": "prob·lem", "emoji": "❓"}, {"english": "homework", "chinese": "家庭作业，功课", "ipa": "ˈhoʊmˌwərk", "syllables": "ho·me·wor·k", "emoji": "📚"}, {"english": "task", "chinese": "工作，任务", "ipa": "tæsk", "syllables": "tas·k", "emoji": "📖"}, {"english": "project", "chinese": "(学校的)课题，研究项目", "ipa": "ˈprɑʤɛkt", "syllables": "pro·jec·t", "emoji": "📖"}, {"english": "advice", "chinese": "意见，建议；忠告，劝告", "ipa": "ədˈvaɪs", "syllables": "ad·vi·ce", "emoji": "📖"}, {"english": "journey", "chinese": "旅行，旅程；历程，过程", "ipa": "ˈʤərni", "syllables": "jou·rney", "emoji": "📖"}, {"english": "something", "chinese": "某物；某事；某种东西", "ipa": "ˈsəmθɪŋ", "syllables": "so·met·hin·g", "emoji": "📖"}, {"english": "thought", "chinese": "意见，主意，观点", "ipa": "θɔt", "syllables": "thou·ght", "emoji": "📖"}, {"english": "life", "chinese": "生活", "ipa": "laɪf", "syllables": "li·fe", "emoji": "📖"}, {"english": "primary", "chinese": "小学教育的，初级教育的", "ipa": "ˈpraɪˌmɛri", "syllables": "pri·mar·y", "emoji": "📖"}, {"english": "primary school", "chinese": "小学", "ipa": "ˈpraɪˌmɛri skul", "syllables": "pri·mar·y / schoo·l", "emoji": "📖"}, {"english": "pool", "chinese": "水塘，水洼", "ipa": "pul", "syllables": "poo·l", "emoji": "📖"}, {"english": "protect", "chinese": "保护；防护", "ipa": "prəˈtɛkt", "syllables": "pro·tec·t", "emoji": "📖"}, {"english": "wind", "chinese": "风", "ipa": "wɪnd", "syllables": "win·d", "emoji": "💨"}, {"english": "wide", "chinese": "宽的，宽阔的", "ipa": "waɪd", "syllables": "wi·de", "emoji": "📖"}, {"english": "sail", "chinese": "驾驶（船只）", "ipa": "seɪl", "syllables": "sai·l", "emoji": "📖"}, {"english": "through", "chinese": "从一端至另一端，穿过，通过", "ipa": "θru", "syllables": "throu·gh", "emoji": "📖"}, {"english": "storm", "chinese": "暴风雨（雪）", "ipa": "stɔrm", "syllables": "stor·m", "emoji": "📖"}, {"english": "towards", "chinese": "向着，朝着（某个方向）", "ipa": "təˈwɔrdz", "syllables": "to·war·ds", "emoji": "📖"}, {"english": "hope", "chinese": "希望，期望，指望", "ipa": "hoʊp", "syllables": "ho·pe", "emoji": "🙏"}]}, {"unit_name": "Unit 2", "words": [{"english": "rock music", "chinese": "摇滚乐", "ipa": "rɑk mˈjuzɪk", "syllables": "roc·k / mu·sic", "emoji": "🪨"}, {"english": "electric", "chinese": "用电的；电动的", "ipa": "ɪˈlɛktrɪk", "syllables": "e·lec·tric", "emoji": "📖"}, {"english": "guitar", "chinese": "吉他", "ipa": "gɪˈtɑr", "syllables": "gui·tar", "emoji": "🎸"}, {"english": "band", "chinese": "乐队，乐团", "ipa": "bænd", "syllables": "ban·d", "emoji": "📖"}, {"english": "sound", "chinese": "声音", "ipa": "saʊnd", "syllables": "sou·nd", "emoji": "📖"}, {"english": "different", "chinese": "不同的，不一样的", "ipa": "ˈdɪfərənt", "syllables": "dif·fe·ren·t", "emoji": "🔄"}, {"english": "suddenly", "chinese": "突然，突如其来地", "ipa": "ˈsədənli", "syllables": "sud·den·ly", "emoji": "📖"}, {"english": "hit", "chinese": "使（某人）突然意识到", "ipa": "hɪt", "syllables": "hit", "emoji": "👊"}, {"english": "rush", "chinese": "冲，奔", "ipa": "rəʃ", "syllables": "rus·h", "emoji": "📖"}, {"english": "festival", "chinese": "(电影、戏剧、音乐等的)节，节庆，汇演", "ipa": "ˈfɛstɪvəl", "syllables": "fes·ti·val", "emoji": "📖"}, {"english": "decide", "chinese": "决定", "ipa": "ˌdɪˈsaɪd", "syllables": "de·ci·de", "emoji": "📖"}, {"english": "practice", "chinese": "练习", "ipa": "ˈpræktɪs", "syllables": "prac·ti·ce", "emoji": "📝"}, {"english": "stage", "chinese": "舞台", "ipa": "steɪʤ", "syllables": "sta·ge", "emoji": "📖"}, {"english": "nod", "chinese": "点头", "ipa": "nɑd", "syllables": "nod", "emoji": "📖"}, {"english": "instrument", "chinese": "乐器", "ipa": "ˈɪnstrəmənt", "syllables": "in·stru·men·t", "emoji": "📖"}, {"english": "everybody", "chinese": "每个人，人人", "ipa": "ˈɛvriˌbɑdi", "syllables": "e·ver·ybod·y", "emoji": "📖"}, {"english": "smile", "chinese": "笑容/微笑", "ipa": "smaɪl", "syllables": "smi·le", "emoji": "😊"}, {"english": "enjoy", "chinese": "喜欢；享受……的乐趣", "ipa": "ˌɛnˈʤɔɪ", "syllables": "en·joy", "emoji": "📖"}, {"english": "skate", "chinese": "滑冰，溜冰", "ipa": "skeɪt", "syllables": "ska·te", "emoji": "📖"}, {"english": "club", "chinese": "俱乐部", "ipa": "kləb", "syllables": "club", "emoji": "📖"}, {"english": "volleyball", "chinese": "排球（运动）", "ipa": "ˈvɑliˌbɔl", "syllables": "vol·ley·bal·l", "emoji": "🏐"}, {"english": "traditional", "chinese": "传统的；习俗的；惯例的", "ipa": "trəˈdɪʃənəl", "syllables": "tra·di·tio·nal", "emoji": "🏮"}, {"english": "paper-cutting", "chinese": "剪纸", "ipa": "paper-cutting*", "syllables": "pa·per·-cut·tin·g", "emoji": "📖"}, {"english": "hold", "chinese": "握住，抓住；抱住", "ipa": "hoʊld", "syllables": "hol·d", "emoji": "📖"}, {"english": "ground", "chinese": "地，地面", "ipa": "graʊnd", "syllables": "grou·nd", "emoji": "📖"}, {"english": "weak", "chinese": "虚弱的，不强壮的", "ipa": "wik", "syllables": "wea·k", "emoji": "📖"}, {"english": "high", "chinese": "高的", "ipa": "haɪ", "syllables": "hig·h", "emoji": "📖"}, {"english": "nature", "chinese": "大自然，自然界", "ipa": "ˈneɪʧər", "syllables": "na·tu·re", "emoji": "📖"}, {"english": "notebook", "chinese": "笔记本", "ipa": "ˈnoʊtˌbʊk", "syllables": "no·te·boo·k", "emoji": "📓"}, {"english": "awake", "chinese": "醒着的", "ipa": "əˈweɪk", "syllables": "a·wa·ke", "emoji": "📖"}, {"english": "midnight", "chinese": "午夜", "ipa": "ˈmɪdˌnaɪt", "syllables": "mid·nig·ht", "emoji": "📖"}, {"english": "appear", "chinese": "(尤指突然)出现，呈现", "ipa": "əˈpɪr", "syllables": "ap·pea·r", "emoji": "📖"}, {"english": "heart", "chinese": "心（脏）", "ipa": "hɑrt", "syllables": "hea·rt", "emoji": "❤️"}, {"english": "almost", "chinese": "几乎，差不多", "ipa": "ˈɔlˌmoʊst", "syllables": "al·mos·t", "emoji": "📖"}, {"english": "tap", "chinese": "(用手指)轻拍，轻叩，轻敲", "ipa": "tæp", "syllables": "tap", "emoji": "📖"}, {"english": "shake", "chinese": "摇动", "ipa": "ʃeɪk", "syllables": "sha·ke", "emoji": "📖"}, {"english": "classmate", "chinese": "同班同学", "ipa": "ˈklæsˌmeɪt", "syllables": "clas·sma·te", "emoji": "📖"}, {"english": "lonely", "chinese": "孤单的，寂寞的", "ipa": "ˈloʊnli", "syllables": "lo·nel·y", "emoji": "📖"}, {"english": "magic", "chinese": "有魔力的，神奇的", "ipa": "ˈmæʤɪk", "syllables": "ma·gic", "emoji": "📖"}, {"english": "joy", "chinese": "欢欣，愉快，喜悦", "ipa": "ʤɔɪ", "syllables": "joy", "emoji": "📖"}, {"english": "shelf", "chinese": "搁板，架子", "ipa": "ʃɛlf", "syllables": "shel·f", "emoji": "📖"}, {"english": "leave", "chinese": "离开", "ipa": "liv", "syllables": "lea·ve", "emoji": "📖"}, {"english": "page", "chinese": "(书、报纸、文件等的)页，面", "ipa": "peɪʤ", "syllables": "pa·ge", "emoji": "📖"}, {"english": "ending", "chinese": "(故事、电影、活动等的)结局，结尾", "ipa": "ˈɛndɪŋ", "syllables": "en·din·g", "emoji": "📖"}]}, {"unit_name": "Unit 3", "words": [{"english": "silent", "chinese": "不作声的", "ipa": "ˈsaɪlənt", "syllables": "si·len·t", "emoji": "📖"}, {"english": "along", "chinese": "顺着，沿着", "ipa": "əˈlɔŋ", "syllables": "a·lon·g", "emoji": "📖"}, {"english": "mountain", "chinese": "高山，山岳", "ipa": "ˈmaʊntən", "syllables": "mou·ntai·n", "emoji": "⛰️"}, {"english": "road", "chinese": "路，道路，公路", "ipa": "roʊd", "syllables": "roa·d", "emoji": "🛤️"}, {"english": "handsome", "chinese": "(男子)英俊的，漂亮的", "ipa": "ˈhænsəm", "syllables": "han·dso·me", "emoji": "📖"}, {"english": "strict", "chinese": "严格的，严厉的", "ipa": "strɪkt", "syllables": "stric·t", "emoji": "📖"}, {"english": "follow", "chinese": "跟着，跟随", "ipa": "ˈfɑloʊ", "syllables": "fol·low", "emoji": "📖"}, {"english": "postman", "chinese": "邮递员，邮差", "ipa": "ˈpoʊstmən", "syllables": "pos·tman", "emoji": "📖"}, {"english": "touching", "chinese": "感人的，动人的", "ipa": "ˈtəʧɪŋ", "syllables": "tou·chin·g", "emoji": "📖"}, {"english": "son", "chinese": "儿子", "ipa": "sən", "syllables": "son", "emoji": "📖"}, {"english": "serve", "chinese": "为……工作；供职", "ipa": "sərv", "syllables": "ser·ve", "emoji": "📖"}, {"english": "area", "chinese": "(国家，市镇等的)地区，区域", "ipa": "ˈɛriə", "syllables": "a·rea", "emoji": "📖"}, {"english": "absent", "chinese": "不在的，缺席的", "ipa": "ˈæbsənt", "syllables": "ab·sen·t", "emoji": "📖"}, {"english": "seldom", "chinese": "很少，罕见，不常", "ipa": "ˈsɛldəm", "syllables": "sel·dom", "emoji": "📖"}, {"english": "position", "chinese": "职位，职务", "ipa": "pəˈzɪʃən", "syllables": "po·si·tio·n", "emoji": "📖"}, {"english": "carry", "chinese": "把（某物或某人）带至（新的地点或位置）", "ipa": "ˈkɛri", "syllables": "car·ry", "emoji": "🫴"}, {"english": "across", "chinese": "从一边到另一边；穿过", "ipa": "əˈkrɔs", "syllables": "ac·ros·s", "emoji": "📖"}, {"english": "memory", "chinese": "记忆，回忆", "ipa": "ˈmɛməri", "syllables": "me·mor·y", "emoji": "📖"}, {"english": "tear", "chinese": "眼泪，泪水", "ipa": "tɪr", "syllables": "tea·r", "emoji": "📖"}, {"english": "growth", "chinese": "(性格、智力或情感的)发展，成长", "ipa": "groʊθ", "syllables": "grow·th", "emoji": "📖"}, {"english": "hide", "chinese": "把……藏起来，隐藏", "ipa": "haɪd", "syllables": "hi·de", "emoji": "📖"}, {"english": "care", "chinese": "关心", "ipa": "kɛr", "syllables": "ca·re", "emoji": "📖"}, {"english": "hug", "chinese": "拥抱", "ipa": "həg", "syllables": "hug", "emoji": "📖"}, {"english": "kiss", "chinese": "吻", "ipa": "kɪs", "syllables": "kis·s", "emoji": "📖"}, {"english": "marry", "chinese": "结婚；娶；嫁", "ipa": "ˈmɛri", "syllables": "mar·ry", "emoji": "📖"}, {"english": "queen", "chinese": "女王", "ipa": "kwin", "syllables": "quee·n", "emoji": "📖"}, {"english": "pick", "chinese": "挑选；选择", "ipa": "pɪk", "syllables": "pic·k", "emoji": "📖"}, {"english": "pick up", "chinese": "搭载，接载", "ipa": "pɪk əp", "syllables": "pic·k / up", "emoji": "📖"}, {"english": "actress", "chinese": "女演员", "ipa": "ˈæktrəs", "syllables": "ac·tres·s", "emoji": "📖"}, {"english": "change", "chinese": "换（衣服）", "ipa": "ʧeɪnʤ", "syllables": "chan·ge", "emoji": "📖"}, {"english": "race", "chinese": "比赛", "ipa": "reɪs", "syllables": "ra·ce", "emoji": "📖"}, {"english": "serious", "chinese": "严重的", "ipa": "ˈsɪriəs", "syllables": "se·riou·s", "emoji": "📖"}, {"english": "disease", "chinese": "疾病，病", "ipa": "dɪˈziz", "syllables": "di·sea·se", "emoji": "📖"}, {"english": "stay", "chinese": "停留，逗留，留下", "ipa": "steɪ", "syllables": "stay", "emoji": "📖"}, {"english": "trailer", "chinese": "拖车，挂车", "ipa": "ˈtreɪlər", "syllables": "trai·ler", "emoji": "📖"}, {"english": "pull", "chinese": "拉；扯；拖", "ipa": "pʊl", "syllables": "pul·l", "emoji": "⛓️"}, {"english": "bright", "chinese": "欢快的；充满生气的", "ipa": "braɪt", "syllables": "brig·ht", "emoji": "📖"}, {"english": "refuse", "chinese": "拒绝，回绝", "ipa": "ˈrɛfˌjuz", "syllables": "re·fu·se", "emoji": "📖"}, {"english": "result", "chinese": "结果，后果", "ipa": "rɪˈzəlt", "syllables": "re·sul·t", "emoji": "📖"}, {"english": "matter", "chinese": "(尤指对某人自己或对发生之事)重要，要紧，有关系", "ipa": "ˈmætər", "syllables": "mat·ter", "emoji": "📖"}, {"english": "power", "chinese": "给(车辆或机器)提供动力", "ipa": "paʊər", "syllables": "po·wer", "emoji": "📖"}]}, {"unit_name": "Unit 4", "words": [{"english": "unusual", "chinese": "不平常的", "ipa": "ənˈjuˌʒuəl", "syllables": "u·nu·sua·l", "emoji": "📖"}, {"english": "university", "chinese": "大学", "ipa": "ˌjunəˈvərsəti", "syllables": "u·ni·ver·sit·y", "emoji": "📖"}, {"english": "treat", "chinese": "请客，款待，招待", "ipa": "trit", "syllables": "trea·t", "emoji": "📖"}, {"english": "realise", "chinese": "知道；明白；认识到", "ipa": "ˈriəˌlaɪz", "syllables": "rea·li·se", "emoji": "📖"}, {"english": "dumpling", "chinese": "水饺", "ipa": "ˈdəmplɪŋ", "syllables": "dum·plin·g", "emoji": "📖"}, {"english": "whole", "chinese": "整个的，全部的", "ipa": "hoʊl", "syllables": "who·le", "emoji": "📖"}, {"english": "cucumber", "chinese": "黄瓜", "ipa": "ˈkjukəmbər", "syllables": "cu·cum·ber", "emoji": "📖"}, {"english": "hang", "chinese": "悬挂", "ipa": "hæŋ", "syllables": "han·g", "emoji": "📖"}, {"english": "balloon", "chinese": "气球", "ipa": "bəˈlun", "syllables": "bal·loo·n", "emoji": "📖"}, {"english": "lantern", "chinese": "灯笼；提灯", "ipa": "ˈlæntərn", "syllables": "lan·ter·n", "emoji": "📖"}, {"english": "dish", "chinese": "(烹制好的)菜肴，一道菜", "ipa": "dɪʃ", "syllables": "dis·h", "emoji": "📖"}, {"english": "joke", "chinese": "说笑话；开玩笑", "ipa": "ʤoʊk", "syllables": "jo·ke", "emoji": "📖"}, {"english": "law", "chinese": "法则，法令", "ipa": "lɔ", "syllables": "law", "emoji": "📖"}, {"english": "against the law", "chinese": "违法", "ipa": "əˈgɛnst ðə lɔ", "syllables": "a·gai·nst / the / law", "emoji": "📖"}, {"english": "shocked", "chinese": "吃惊的，震惊的", "ipa": "ʃɑkt", "syllables": "shoc·ked", "emoji": "📖"}, {"english": "laugh", "chinese": "发出笑声，(大)笑", "ipa": "læf", "syllables": "lau·gh", "emoji": "😂"}, {"english": "pork", "chinese": "猪肉", "ipa": "pɔrk", "syllables": "por·k", "emoji": "📖"}, {"english": "round", "chinese": "圆形的，环形的", "ipa": "raʊnd", "syllables": "rou·nd", "emoji": "📖"}, {"english": "shape", "chinese": "形，形状，外形", "ipa": "ʃeɪp", "syllables": "sha·pe", "emoji": "📖"}, {"english": "reunion", "chinese": "团圆，团聚", "ipa": "riˈunjən", "syllables": "reu·nio·n", "emoji": "📖"}, {"english": "piece", "chinese": "块；片；段；截", "ipa": "pis", "syllables": "pie·ce", "emoji": "📖"}, {"english": "knife", "chinese": "刀", "ipa": "naɪf", "syllables": "kni·fe", "emoji": "📖"}, {"english": "smell", "chinese": "气味", "ipa": "smɛl", "syllables": "smel·l", "emoji": "📖"}, {"english": "fill", "chinese": "弥漫，充满", "ipa": "fɪl", "syllables": "fil·l", "emoji": "📖"}, {"english": "Christmas", "chinese": "圣诞节（期间）", "ipa": "ˈkrɪsməs", "syllables": "chris·tmas", "emoji": "📖"}, {"english": "waste", "chinese": "废料，废弃物", "ipa": "weɪst", "syllables": "was·te", "emoji": "📖"}, {"english": "throw", "chinese": "投，扔，抛，掷", "ipa": "θroʊ", "syllables": "throw", "emoji": "🤾"}, {"english": "throw away", "chinese": "扔掉，丢弃", "ipa": "θroʊ əˈweɪ", "syllables": "throw / a·way", "emoji": "🤾"}, {"english": "pollution", "chinese": "污染", "ipa": "pəˈluʃən", "syllables": "pol·lu·tio·n", "emoji": "📖"}, {"english": "plastic", "chinese": "塑料制的", "ipa": "ˈplæstɪk", "syllables": "plas·tic", "emoji": "📖"}, {"english": "celebrate", "chinese": "庆祝", "ipa": "ˈsɛləˌbreɪt", "syllables": "ce·leb·ra·te", "emoji": "📖"}, {"english": "meal", "chinese": "一餐；饭", "ipa": "mil", "syllables": "mea·l", "emoji": "📖"}, {"english": "duty", "chinese": "职责，义务", "ipa": "ˈduti", "syllables": "dut·y", "emoji": "📖"}, {"english": "shine", "chinese": "发光，发亮", "ipa": "ʃaɪn", "syllables": "shi·ne", "emoji": "📖"}, {"english": "usually", "chinese": "通常地；惯常地", "ipa": "ˈjuʒəwəli", "syllables": "u·sua·lly", "emoji": "📖"}, {"english": "break", "chinese": "中断，暂停", "ipa": "breɪk", "syllables": "brea·k", "emoji": "💔"}, {"english": "emergency", "chinese": "紧急情况，不测事件", "ipa": "ˈimərʤənsi", "syllables": "e·mer·gen·cy", "emoji": "📖"}, {"english": "miss", "chinese": "错过", "ipa": "mɪs", "syllables": "mis·s", "emoji": "📖"}, {"english": "thirsty", "chinese": "渴的，口渴的", "ipa": "ˈθərsti", "syllables": "thir·sty", "emoji": "📖"}, {"english": "challenge", "chinese": "挑战，具有挑战性的事物", "ipa": "ˈʧælənʤ", "syllables": "chal·len·ge", "emoji": "📖"}, {"english": "patient", "chinese": "病人，患者", "ipa": "ˈpeɪʃənt", "syllables": "pa·tie·nt", "emoji": "📖"}, {"english": "situation", "chinese": "形势，情况，状况，局面", "ipa": "ˌsɪʧuˈeɪʃən", "syllables": "si·tua·tio·n", "emoji": "📖"}, {"english": "regret", "chinese": "后悔（做了某事）；对……感到遗憾", "ipa": "rɪˈgrɛt", "syllables": "reg·ret", "emoji": "📖"}, {"english": "decision", "chinese": "决定，抉择", "ipa": "dɪˈsɪʒən", "syllables": "de·ci·sio·n", "emoji": "📖"}, {"english": "support", "chinese": "支持", "ipa": "səˈpɔrt", "syllables": "sup·por·t", "emoji": "📖"}, {"english": "medical", "chinese": "医学的；医疗的", "ipa": "ˈmɛdɪkəl", "syllables": "me·di·cal", "emoji": "📖"}, {"english": "firework", "chinese": "烟火，烟花", "ipa": "ˈfaɪrˌwərk", "syllables": "fi·re·wor·k", "emoji": "📖"}]}, {"unit_name": "Unit 5", "words": [{"english": "within", "chinese": "在 (建筑或地区) 里", "ipa": "wɪˈθɪn", "syllables": "wit·hin", "emoji": "📖"}, {"english": "quarter", "chinese": "一刻钟，十五分钟", "ipa": "kˈwɔrtər", "syllables": "qua·rter", "emoji": "📖"}, {"english": "workshop", "chinese": "车间，工场", "ipa": "ˈwərkˌʃɑp", "syllables": "wor·kshop", "emoji": "📖"}, {"english": "leaf", "chinese": "叶，叶子", "ipa": "lif", "syllables": "lea·f", "emoji": "📖"}, {"english": "each", "chinese": "(两个或两个以上物或人中的) 每个，各", "ipa": "iʧ", "syllables": "ea·ch", "emoji": "📖"}, {"english": "collect", "chinese": "收集，采集；使集中", "ipa": "kəˈlɛkt", "syllables": "col·lec·t", "emoji": "📖"}, {"english": "root", "chinese": "根", "ipa": "rut", "syllables": "roo·t", "emoji": "📖"}, {"english": "send", "chinese": "送出，发出", "ipa": "sɛnd", "syllables": "sen·d", "emoji": "📖"}, {"english": "rise", "chinese": "升高，上升", "ipa": "raɪz", "syllables": "ri·se", "emoji": "📖"}, {"english": "stem", "chinese": "(植物的) 茎，梗，柄", "ipa": "stɛm", "syllables": "stem", "emoji": "📖"}, {"english": "mix", "chinese": "(使) 混合", "ipa": "mɪks", "syllables": "mix", "emoji": "📖"}, {"english": "produce", "chinese": "(自然地) 生产，产生，出产", "ipa": "ˈproʊdus", "syllables": "pro·du·ce", "emoji": "📖"}, {"english": "sugar", "chinese": "糖", "ipa": "ˈʃʊgər", "syllables": "su·gar", "emoji": "📖"}, {"english": "product", "chinese": "(自然过程或化学反应的) 生成物", "ipa": "ˈprɑdəkt", "syllables": "pro·duc·t", "emoji": "📖"}, {"english": "oxygen", "chinese": "氧", "ipa": "ˈɑksɪʤən", "syllables": "ox·ygen", "emoji": "📖"}, {"english": "human", "chinese": "人类；人", "ipa": "ˈjumən", "syllables": "hu·man", "emoji": "📖"}, {"english": "though", "chinese": "可是，不过，然而", "ipa": "ðoʊ", "syllables": "thou·gh", "emoji": "📖"}, {"english": "breathe", "chinese": "呼吸", "ipa": "brið", "syllables": "brea·the", "emoji": "📖"}, {"english": "soon", "chinese": "不久，即刻，很快", "ipa": "sun", "syllables": "soo·n", "emoji": "📖"}, {"english": "dark", "chinese": "昏暗的；黑暗的", "ipa": "dɑrk", "syllables": "dar·k", "emoji": "📖"}, {"english": "natural", "chinese": "自然的，天然的", "ipa": "ˈnæʧərəl", "syllables": "na·tu·ral", "emoji": "📖"}, {"english": "seed", "chinese": "种子，籽", "ipa": "sid", "syllables": "see·d", "emoji": "📖"}, {"english": "grow", "chinese": "生长", "ipa": "groʊ", "syllables": "grow", "emoji": "📖"}, {"english": "part", "chinese": "部分", "ipa": "pɑrt", "syllables": "par·t", "emoji": "📖"}, {"english": "rainforest", "chinese": "(热带) 雨林", "ipa": "ˈraɪnˌfɔrəst", "syllables": "rai·nfo·res·t", "emoji": "📖"}, {"english": "culture", "chinese": "文化", "ipa": "ˈkəlʧər", "syllables": "cul·tu·re", "emoji": "📖"}, {"english": "corn silk", "chinese": "玉米须", "ipa": "kɔrn sɪlk", "syllables": "cor·n / sil·k", "emoji": "📖"}, {"english": "health", "chinese": "健康 (状况)", "ipa": "hɛlθ", "syllables": "hea·lth", "emoji": "💚"}, {"english": "rose", "chinese": "玫瑰；蔷薇", "ipa": "roʊz", "syllables": "ro·se", "emoji": "📖"}, {"english": "cotton", "chinese": "棉花", "ipa": "ˈkɔtən", "syllables": "cot·ton", "emoji": "📖"}, {"english": "bamboo", "chinese": "竹，竹子", "ipa": "bæmˈbu", "syllables": "bam·boo", "emoji": "📖"}, {"english": "popular", "chinese": "受大众喜爱的，受欢迎的", "ipa": "ˈpɑpjələr", "syllables": "po·pu·lar", "emoji": "📖"}, {"english": "key", "chinese": "至关重要的；必不可少的", "ipa": "ki", "syllables": "key", "emoji": "🔑"}, {"english": "news", "chinese": "消息", "ipa": "nuz", "syllables": "new·s", "emoji": "📰"}, {"english": "prefer", "chinese": "更喜欢", "ipa": "prɪˈfər", "syllables": "pre·fer", "emoji": "📖"}, {"english": "coffee", "chinese": "咖啡", "ipa": "ˈkɔfi", "syllables": "cof·fee", "emoji": "☕"}, {"english": "secret", "chinese": "秘密", "ipa": "ˈsikrɪt", "syllables": "sec·ret", "emoji": "📖"}, {"english": "husband", "chinese": "丈夫", "ipa": "ˈhəzbənd", "syllables": "hus·ban·d", "emoji": "📖"}, {"english": "adult", "chinese": "成人，成年人", "ipa": "ˈædəlt", "syllables": "a·dul·t", "emoji": "📖"}, {"english": "weekend", "chinese": "周末", "ipa": "ˈwiˌkɪnd", "syllables": "wee·ken·d", "emoji": "📖"}, {"english": "chat", "chinese": "闲聊，闲谈，聊天", "ipa": "ʧæt", "syllables": "chat", "emoji": "📖"}, {"english": "relax", "chinese": "放松，休息", "ipa": "rɪˈlæks", "syllables": "re·lax", "emoji": "📖"}, {"english": "yard", "chinese": "庭院", "ipa": "jɑrd", "syllables": "yar·d", "emoji": "📖"}, {"english": "biscuit", "chinese": "饼干", "ipa": "ˈbɪskət", "syllables": "bis·cui·t", "emoji": "📖"}, {"english": "connect", "chinese": "沟通；连接", "ipa": "kəˈnɛkt", "syllables": "con·nec·t", "emoji": "📖"}]}, {"unit_name": "Unit 6", "words": [{"english": "penguin", "chinese": "企鹅", "ipa": "ˈpɛŋgwən", "syllables": "pen·gui·n", "emoji": "📖"}, {"english": "pigeon", "chinese": "鸽子", "ipa": "ˈpɪʤɪn", "syllables": "pi·geo·n", "emoji": "📖"}, {"english": "surprise", "chinese": "意想不到的事", "ipa": "səˈpraɪz", "syllables": "sur·pri·se", "emoji": "📖"}, {"english": "knock", "chinese": "碰撞；碰倒，撞倒", "ipa": "nɑk", "syllables": "knoc·k", "emoji": "📖"}, {"english": "knock around", "chinese": "(在某处) 悠闲地度过", "ipa": "nɑk əraʊnd", "syllables": "knoc·k / a·rou·nd", "emoji": "📖"}, {"english": "droppings", "chinese": "(兽或鸟的) 粪", "ipa": "ˈdrɑpɪŋz", "syllables": "drop·pin·gs", "emoji": "📖"}, {"english": "boring", "chinese": "无聊的，乏味的", "ipa": "ˈbɔrɪŋ", "syllables": "bo·rin·g", "emoji": "📖"}, {"english": "feed", "chinese": "喂养，饲养，给……食物", "ipa": "fid", "syllables": "fee·d", "emoji": "📖"}, {"english": "madly", "chinese": "发狂地；无法控制地", "ipa": "ˈmædli", "syllables": "mad·ly", "emoji": "📖"}, {"english": "scary", "chinese": "可怕的，骇人的，恐怖的", "ipa": "ˈskɛri", "syllables": "scar·y", "emoji": "📖"}, {"english": "research", "chinese": "研究，调查", "ipa": "ˈrisərʧ", "syllables": "re·sea·rch", "emoji": "📖"}, {"english": "recognise", "chinese": "认出；认识；辨认出", "ipa": "ˈrɛkəgˌnaɪz", "syllables": "re·cog·ni·se", "emoji": "📖"}, {"english": "themselves", "chinese": "它们自己；他们自己；她们自己", "ipa": "ðɛmˈsɛlvz", "syllables": "them·sel·ves", "emoji": "📖"}, {"english": "mirror", "chinese": "镜子", "ipa": "ˈmɪrər", "syllables": "mir·ror", "emoji": "📖"}, {"english": "itself", "chinese": "自己，自身", "ipa": "ˌɪtˈsɛlf", "syllables": "it·sel·f", "emoji": "📖"}, {"english": "maybe", "chinese": "也许，大概，可能", "ipa": "ˈmeɪbi", "syllables": "may·be", "emoji": "📖"}, {"english": "several", "chinese": "几个，数个，一些", "ipa": "ˈsɛvərəl", "syllables": "se·ve·ral", "emoji": "📖"}, {"english": "kilometre", "chinese": "千米，公里", "ipa": "ˌkɪˈlɔˌmətər", "syllables": "ki·lo·met·re", "emoji": "📖"}, {"english": "lost", "chinese": "迷路的", "ipa": "lɔst", "syllables": "los·t", "emoji": "📖"}, {"english": "get lost", "chinese": "迷路", "ipa": "gɪt lɔst", "syllables": "get / los·t", "emoji": "📖"}, {"english": "speed", "chinese": "速度，速率", "ipa": "spid", "syllables": "spee·d", "emoji": "📖"}, {"english": "amazing", "chinese": "惊人的；了不起的", "ipa": "əˈmeɪzɪŋ", "syllables": "a·ma·zin·g", "emoji": "📖"}, {"english": "enough", "chinese": "足够", "ipa": "ɪˈnəf", "syllables": "e·nou·gh", "emoji": "📖"}, {"english": "beaver", "chinese": "河狸，海狸", "ipa": "ˈbivər", "syllables": "bea·ver", "emoji": "📖"}, {"english": "wolf", "chinese": "狼", "ipa": "wʊlf", "syllables": "wol·f", "emoji": "📖"}, {"english": "engineer", "chinese": "工程师；设计师", "ipa": "ˈɛnʤəˈnɪr", "syllables": "en·gi·nee·r", "emoji": "📖"}, {"english": "hero", "chinese": "英雄", "ipa": "ˈhɪroʊ", "syllables": "he·ro", "emoji": "📖"}, {"english": "earthquake", "chinese": "地震", "ipa": "ˈərθkˌweɪk", "syllables": "ea·rthqua·ke", "emoji": "📖"}, {"english": "missing", "chinese": "找不到的", "ipa": "ˈmɪsɪŋ", "syllables": "mis·sin·g", "emoji": "📖"}, {"english": "save", "chinese": "救，拯救，挽救", "ipa": "seɪv", "syllables": "sa·ve", "emoji": "📖"}, {"english": "dead", "chinese": "死的，去世的", "ipa": "dɛd", "syllables": "dea·d", "emoji": "📖"}, {"english": "dodo", "chinese": "渡渡鸟", "ipa": "ˈdoʊdoʊ", "syllables": "do·do", "emoji": "📖"}, {"english": "as dead as a dodo", "chinese": "彻底死亡", "ipa": "ɛz dɛd ɛz ə ˈdoʊdoʊ", "syllables": "as / dea·d / as / a / do·do", "emoji": "📖"}, {"english": "character", "chinese": "(书、剧本、电影中的)人物，角色", "ipa": "ˈkɛrɪktər", "syllables": "cha·rac·ter", "emoji": "📖"}, {"english": "museum", "chinese": "博物馆，博物院", "ipa": "mˈjuziəm", "syllables": "mu·seu·m", "emoji": "🏛️"}, {"english": "island", "chinese": "岛，岛屿", "ipa": "ˈaɪlənd", "syllables": "is·lan·d", "emoji": "🏝️"}, {"english": "ocean", "chinese": "海洋，大海", "ipa": "ˈoʊʃən", "syllables": "o·cea·n", "emoji": "📖"}, {"english": "plenty", "chinese": "丰富，充足，众多，大量", "ipa": "ˈplɛnti", "syllables": "plen·ty", "emoji": "📖"}, {"english": "friendly", "chinese": "友好的，友善的", "ipa": "ˈfrɛndli", "syllables": "frie·ndly", "emoji": "📖"}, {"english": "peaceful", "chinese": "和平的，非暴力的", "ipa": "ˈpisfəl", "syllables": "pea·ce·ful", "emoji": "📖"}, {"english": "arrive", "chinese": "到达，抵达", "ipa": "əraɪv", "syllables": "ar·ri·ve", "emoji": "📖"}, {"english": "forest", "chinese": "森林，林区", "ipa": "ˈfɔrɪst", "syllables": "fo·res·t", "emoji": "🌲"}, {"english": "hunt", "chinese": "打猎；猎杀", "ipa": "hənt", "syllables": "hun·t", "emoji": "📖"}, {"english": "die", "chinese": "死去，死亡", "ipa": "daɪ", "syllables": "die", "emoji": "📖"}, {"english": "die out", "chinese": "消失；绝迹，灭绝", "ipa": "daɪ aʊt", "syllables": "die / ou·t", "emoji": "📖"}, {"english": "full", "chinese": "满的；满是……的", "ipa": "fʊl", "syllables": "ful·l", "emoji": "📖"}, {"english": "fantastic", "chinese": "极好的，吸引人的，有趣的", "ipa": "fænˈtæstɪk", "syllables": "fan·tas·tic", "emoji": "📖"}, {"english": "as happy as a clam", "chinese": "非常高兴的，相当满足的", "ipa": "ɛz ˈhæpi ɛz ə klæm", "syllables": "as / hap·py / as / a / clam", "emoji": "😊"}]}]};
+
+let currentUnit=-1, currentWord=0, currentMode='study', currentAccent='us';
+let mediaRecorder=null, audioChunks=[], recordBlob=null, isRecording=false;
+
+// 默写状态
+let dictWords=[], dictIdx=0, dictWrong=[], dictTotal=0, dictCorrect=0;
+// 听写状态
+let listenWords=[], listenIdx=0, listenWrong=[], listenTotal=0, listenCorrect=0;
+// 结果类型
+let resultMode='dict', isRetryWrong=false;
+
+function showToast(msg,dur){var e=document.getElementById('toast');e.textContent=msg;e.classList.add('show');setTimeout(function(){e.classList.remove('show')},dur||2000)}
+function showPage(id){document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});document.getElementById(id).classList.add('active')}
+
+// localStorage keys
+function uk(n){return'vocab_'+n}
+function wbk(){return'vocab_wb'}
+function ckk(){return'vocab_ck'}
+function upk(){return'vocab_up'}
+
+function getWrongBook(){try{return JSON.parse(localStorage.getItem(wbk())||'{}')}catch(e){return{}}}
+function saveWrongBook(wb){localStorage.setItem(wbk(),JSON.stringify(wb))}
+function addWrong(unitName,w){
+  var wb=getWrongBook(),k=w.english;
+  if(!wb[k])wb[k]={english:w.english,chinese:w.chinese,unit:unitName,count:0,lastTime:''};
+  wb[k].count++;wb[k].lastTime=new Date().toLocaleDateString();saveWrongBook(wb);
+}
+function getUnitProgress(){try{return JSON.parse(localStorage.getItem(upk())||'{}')}catch(e){return{}}}
+function setUnitProgress(name,done){var p=getUnitProgress();p[name]=done;localStorage.setItem(upk(),JSON.stringify(p))}
+
+function getCheckin(){try{return JSON.parse(localStorage.getItem(ckk())||'{"s":0,"td":0,"ts":0,"tdc":0,"ld":""}')}catch(e){return{s:0,td:0,ts:0,tdc:0,ld:""}}}
+function setCheckin(d){localStorage.setItem(ckk(),JSON.stringify(d))}
+function doCheckin(){
+  var d=getCheckin(),td=new Date().toLocaleDateString();
+  if(d.ld===td){showToast('今天已打卡');return}
+  var yd=new Date(Date.now()-86400000).toLocaleDateString();
+  d.s=(d.ld===yd)?d.s+1:1;d.td++;d.ld=td;setCheckin(d);renderCheckin();showToast('打卡成功！连续'+d.s+'天');
+}
+function addStudyCount(){var d=getCheckin();d.ts++;setCheckin(d);renderCheckin()}
+function addDictCount(){var d=getCheckin();d.tdc++;setCheckin(d);renderCheckin()}
+function renderCheckin(){
+  var d=getCheckin(),td=new Date().toLocaleDateString(),dn=d.ld===td;
+  document.getElementById('checkinBar').innerHTML=
+    '<div class="ci"><div class="val">'+d.s+'</div><div class="lbl">连续打卡</div></div>'+
+    '<div class="ci"><div class="val">'+d.td+'</div><div class="lbl">累计天数</div></div>'+
+    '<div class="ci"><div class="val">'+d.ts+'</div><div class="lbl">背记次数</div></div>'+
+    '<div class="ci"><div class="val">'+d.tdc+'</div><div class="lbl">默写次数</div></div>'+
+    '<button class="cb-btn'+(dn?' done':'')+'" onclick="doCheckin()"'+(dn?' disabled':'')+'>'+(dn?'已打卡 &#10003;':'打卡签到')+'</button>';
+}
+
+// 首页
+function renderHome(){
+  var p=getUnitProgress();
+  document.getElementById('unitGrid').innerHTML=VOCAB.units.map(function(u,i){
+    return'<div class="uc" onclick="enterUnit('+i+')">'+
+      (p[u.unit_name]?'<span class="badge">&#10003;</span>':'')+
+      '<div class="icon">'+(u.words[0]?u.words[0].emoji:'&#128218;')+'</div>'+
+      '<div class="name">'+u.unit_name+'</div><div class="cnt">'+u.words.length+'词</div>'+
+      '<div class="bar"><div class="bar-fill" style="width:'+(p[u.unit_name]?100:0)+'%"></div></div></div>';
+  }).join('');
+}
+
+function enterUnit(i){
+  currentUnit=i;currentWord=0;currentMode='study';currentAccent='us';
+  dictWords=[];dictIdx=0;dictWrong=[];dictTotal=0;dictCorrect=0;
+  listenWords=[];listenIdx=0;listenWrong=[];listenTotal=0;listenCorrect=0;
+  isRetryWrong=false;
+  showPage('learnPage');
+  document.getElementById('learnTitle').textContent=VOCAB.units[i].unit_name;
+  setModeUI('study');
+  setAccentUI('us');
+  document.getElementById('studyMode').style.display='block';
+  document.getElementById('dictMode').style.display='none';
+  document.getElementById('listenMode').style.display='none';
+  renderWordCard();
+}
+
+function goHome(){
+  if(isRecording)stopRecord();
+  showPage('homePage');
+}
+
+// 发音
+function setAccent(ac,ev){
+  currentAccent=ac;setAccentUI(ac);
+}
+function setAccentUI(ac){
+  document.querySelectorAll('.as-btn').forEach(function(b,i){b.classList.toggle('active',(i===0&&ac==='us')||(i===1&&ac==='uk'))});
+  document.getElementById('accentLabel').textContent=ac==='us'?'美音':'英音';
+}
+function getYoudaoUrl(word){
+  var t=currentAccent==='us'?0:1;
+  return'https://dict.youdao.com/dictvoice?type='+t+'&audio='+encodeURIComponent(word);
+}
+function playSpeech(){
+  var w=VOCAB.units[currentUnit].words[currentWord];
+  var a=new Audio(getYoudaoUrl(w.english));
+  a.play().catch(function(){
+    if('speechSynthesis' in window){
+      speechSynthesis.cancel();
+      var u=new SpeechSynthesisUtterance(w.english);
+      u.lang=currentAccent==='us'?'en-US':'en-GB';u.rate=0.8;
+      speechSynthesis.speak(u);
+    }
+  });
+  addStudyCount();
+}
+
+// 单词卡片
+function renderWordCard(){
+  var w=VOCAB.units[currentUnit].words[currentWord];
+  document.getElementById('wcEn').textContent=w.english;
+  document.getElementById('wcSyl').textContent=w.syllables||'';
+  document.getElementById('wcIpa').textContent=w.ipa?'/'+w.ipa+'/':'';
+  document.getElementById('wcCn').textContent=w.chinese;
+  document.getElementById('wcEmoji').textContent=w.emoji||'\u{1F4D6}';
+  document.getElementById('navPos').textContent=(currentWord+1)+' / '+VOCAB.units[currentUnit].words.length;
+  // 重置星星
+  var ss=document.getElementById('starStars');
+  ss.innerHTML='<span class="soff">&#9733;</span><span class="soff">&#9733;</span><span class="soff">&#9733;</span><span class="soff">&#9733;</span><span class="soff">&#9733;</span>';
+  document.getElementById('starResult').textContent='';
+  document.getElementById('starResult').className='sz-result';
+  document.getElementById('starDetail').textContent='';
+  recordBlob=null;
+}
+function prevWord(){currentWord=(currentWord-1+VOCAB.units[currentUnit].words.length)%VOCAB.units[currentUnit].words.length;renderWordCard()}
+function nextWord(){currentWord=(currentWord+1)%VOCAB.units[currentUnit].words.length;renderWordCard()}
+
+// 录音
+async function toggleRecord(){
+  if(isRecording)stopRecord();else await startRecord();
+}
+async function startRecord(){
+  try{
+    var stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    mediaRecorder=new MediaRecorder(stream,{mimeType:'audio/webm'});audioChunks=[];
+    mediaRecorder.ondataavailable=function(e){audioChunks.push(e.data)};
+    mediaRecorder.onstop=function(){
+      recordBlob=new Blob(audioChunks,{type:'audio/webm'});
+      stream.getTracks().forEach(function(t){t.stop()});
+      // 自动触发星级评定
+      doStarRating();
+    };
+    mediaRecorder.start();isRecording=true;
+    document.getElementById('recBtn').textContent='\u23F9 停止录音';
+    document.getElementById('recBtn').classList.add('btn-rec');
+    showToast('正在录音...请朗读单词',3000);
+  }catch(e){showToast('无法访问麦克风')}
+}
+function stopRecord(){
+  if(mediaRecorder&&mediaRecorder.state!=='inactive')mediaRecorder.stop();
+  isRecording=false;
+  document.getElementById('recBtn').textContent='\u{1F3A4} 朗读录音';
+  document.getElementById('recBtn').classList.remove('btn-rec');
+}
+
+// 星级评定
+function doStarRating(){
+  var w=VOCAB.units[currentUnit].words[currentWord],tg=w.english.toLowerCase().trim();
+  var ss=document.getElementById('starStars'),sr=document.getElementById('starResult'),sd=document.getElementById('starDetail');
+  ss.innerHTML='<span class="soff">&#9733;</span><span class="soff">&#9733;</span><span class="soff">&#9733;</span><span class="soff">&#9733;</span><span class="soff">&#9733;</span>';
+  sr.textContent='正在识别...';sr.className='sz-result';sd.textContent='';
+
+  if(!('webkitSpeechRecognition' in window||'SpeechRecognition' in window)){
+    ss.innerHTML='&#9888;';
+    sr.textContent='浏览器不支持语音识别';sr.className='sz-result poor';
+    sd.textContent='请使用Chrome浏览器。可录音后自行回听比对。';return;
+  }
+  showToast('正在识别你的发音...',2500);
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=new SR();
+  rec.lang=currentAccent==='us'?'en-US':'en-GB';rec.interimResults=false;rec.maxAlternatives=5;
+  rec.onresult=function(e){
+    var rs=[];for(var i=0;i<e.results.length;i++)for(var j=0;j<e.results[i].length;j++)rs.push(e.results[i][j].transcript.toLowerCase().trim());
+    renderStars(tg,rs);
+  };
+  rec.onerror=function(e){renderStars(tg,[],e.error)};
+  rec.onnomatch=function(){renderStars(tg,[],'nomatch')};
+  rec.start();
+}
+
+function renderStars(target,results,err){
+  var ss=document.getElementById('starStars'),sr=document.getElementById('starResult'),sd=document.getElementById('starDetail');
+  if(err){
+    ss.innerHTML='&#9888;';sr.textContent='识别出错';sr.className='sz-result poor';sd.textContent=err;return;
+  }
+  if(!results.length){
+    ss.innerHTML='&#9888;';sr.textContent='未识别到语音';sr.className='sz-result poor';sd.textContent='请大声朗读后重试。';return;
+  }
+  var bestScore=0,bestMatch='';
+  for(var i=0;i<results.length;i++){
+    if(results[i]===target){bestScore=100;bestMatch=results[i];break;}
+    var d=levenshtein(target,results[i]),ml=Math.max(target.length,results[i].length),sim=Math.round((1-d/ml)*100);
+    if(sim>bestScore){bestScore=sim;bestMatch=results[i];}
+  }
+  var starCount=bestScore>=100?5:bestScore>=90?4:bestScore>=75?3:bestScore>=50?2:1;
+  ss.innerHTML='';
+  for(var i=0;i<5;i++){
+    ss.innerHTML+='<span class="'+(i<starCount?'son':'soff')+'" style="animation-delay:'+(i*0.1)+'s">&#9733;</span>';
+  }
+  var grade=starCount===5?'完美发音！':starCount===4?'非常棒！':starCount===3?'还不错':starCount===2?'需要练习':'继续加油';
+  var cls=starCount>=4?'perfect':starCount>=3?'good':'poor';
+  sr.textContent=grade;sr.className='sz-result '+cls;
+  sd.innerHTML='目标: <b>'+target+'</b> | 识别: <b>'+(bestMatch||'—')+'</b> | 匹配: '+bestScore+'%';
+  if(bestScore<80)addWrong(VOCAB.units[currentUnit].unit_name,VOCAB.units[currentUnit].words[currentWord]);
+}
+
+function levenshtein(a,b){
+  var m=a.length,n=b.length,dp=Array.from({length:m+1},function(_,i){return Array(n+1).fill(0)});
+  for(var i=0;i<=m;i++)dp[i][0]=i;for(var j=0;j<=n;j++)dp[0][j]=j;
+  for(var i=1;i<=m;i++)for(var j=1;j<=n;j++)dp[i][j]=a[i-1]===b[j-1]?dp[i-1][j-1]:Math.min(dp[i-1][j],dp[i][j-1],dp[i-1][j-1])+1;
+  return dp[m][n];
+}
+
+// 模式切换
+function switchMode(mode){
+  if(isRecording)stopRecord();
+  currentMode=mode;setModeUI(mode);
+  document.getElementById('studyMode').style.display=mode==='study'?'block':'none';
+  document.getElementById('dictMode').style.display=mode==='dict'?'block':'none';
+  document.getElementById('listenMode').style.display=mode==='listen'?'block':'none';
+  if(mode==='study')renderWordCard();else if(mode==='dict')startDict();else if(mode==='listen')startListen();
+}
+function setModeUI(mode){
+  document.querySelectorAll('.mt-btn').forEach(function(b,i){b.classList.toggle('active',(i===0&&mode==='study')||(i===1&&mode==='dict')||(i===2&&mode==='listen'))});
+}
+
+// 默写
+function startDict(){
+  dictWords=[...VOCAB.units[currentUnit].words].sort(function(){return Math.random()-.5});
+  dictIdx=0;dictWrong=[];dictTotal=dictWords.length;dictCorrect=0;isRetryWrong=false;resultMode='dict';
+  renderDictWord();
+}
+function renderDictWord(){
+  if(dictIdx>=dictWords.length){showResult();return}
+  var w=dictWords[dictIdx];
+  document.getElementById('dictHint').textContent=w.chinese;
+  document.getElementById('dictInput').value='';document.getElementById('dictInput').className='';
+  document.getElementById('dictFeedback').textContent='';document.getElementById('dictFeedback').className='df';
+  document.getElementById('dictInput').focus();
+  document.getElementById('dictBar').style.width=Math.round(dictIdx/dictTotal*100)+'%';
+  document.getElementById('dictPos').textContent=dictIdx+'/'+dictTotal;
+}
+function checkDict(){
+  var inp=document.getElementById('dictInput').value.trim();if(!inp){showToast('请输入单词');return}
+  var w=dictWords[dictIdx],ok=inp.toLowerCase().trim()===w.english.toLowerCase().trim(),fb=document.getElementById('dictFeedback');
+  if(ok){dictCorrect++;document.getElementById('dictInput').className='correct';fb.textContent='\u2713 正确！';fb.className='df correct'}
+  else{dictWrong.push({...w,ua:inp.trim()});addWrong(VOCAB.units[currentUnit].unit_name,w);document.getElementById('dictInput').className='wrong';fb.innerHTML='\u2717 错误！正确答案: <b>'+w.english+'</b>';fb.className='df wrong'}
+  dictIdx++;setTimeout(function(){renderDictWord()},ok?450:1300);
+}
+function skipDict(){dictWrong.push({...dictWords[dictIdx],ua:'(跳过)'});addWrong(VOCAB.units[currentUnit].unit_name,dictWords[dictIdx]);dictIdx++;renderDictWord()}
+
+// 听写
+function startListen(){
+  listenWords=[...VOCAB.units[currentUnit].words].sort(function(){return Math.random()-.5});
+  listenIdx=0;listenWrong=[];listenTotal=listenWords.length;listenCorrect=0;isRetryWrong=false;resultMode='listen';
+  renderListenWord();
+}
+function renderListenWord(){
+  if(listenIdx>=listenWords.length){showResult();return}
+  document.getElementById('listenInput').value='';document.getElementById('listenInput').className='';
+  document.getElementById('listenFeedback').textContent='';document.getElementById('listenFeedback').className='df';
+  document.getElementById('listenInput').focus();
+  document.getElementById('listenBar').style.width=Math.round(listenIdx/listenTotal*100)+'%';
+  document.getElementById('listenPos').textContent=listenIdx+'/'+listenTotal;
+  setTimeout(function(){playListenAudio()},250);
+}
+function playListenAudio(){
+  var w=listenWords[listenIdx],a=new Audio(getYoudaoUrl(w.english)),pi=document.getElementById('listenIcon');
+  pi.classList.add('pa');a.onended=function(){pi.classList.remove('pa')};
+  a.play().catch(function(){pi.classList.remove('pa')});
+}
+function checkListen(){
+  var inp=document.getElementById('listenInput').value.trim();if(!inp){showToast('请输入单词');return}
+  var w=listenWords[listenIdx],ok=inp.toLowerCase().trim()===w.english.toLowerCase().trim(),fb=document.getElementById('listenFeedback');
+  if(ok){listenCorrect++;document.getElementById('listenInput').className='correct';fb.textContent='\u2713 正确！';fb.className='df correct'}
+  else{listenWrong.push({...w,ua:inp.trim()});addWrong(VOCAB.units[currentUnit].unit_name,w);document.getElementById('listenInput').className='wrong';fb.innerHTML='\u2717 听到了: <b>'+w.english+'</b> | 你写: '+inp.trim();fb.className='df wrong'}
+  listenIdx++;setTimeout(function(){renderListenWord()},ok?450:1700);
+}
+function skipListen(){listenWrong.push({...listenWords[listenIdx],ua:'(跳过)'});addWrong(VOCAB.units[currentUnit].unit_name,listenWords[listenIdx]);listenIdx++;renderListenWord()}
+
+// 结果
+function showResult(){
+  var total,correct,wrong;
+  if(resultMode==='listen'){total=listenTotal;correct=listenCorrect;wrong=listenWrong}
+  else{total=dictTotal;correct=dictCorrect;wrong=dictWrong}
+  var pct=total>0?Math.round(correct/total*100):0,un=VOCAB.units[currentUnit].unit_name,ok=wrong.length===0;
+  if(ok&&!isRetryWrong&&resultMode==='dict')setUnitProgress(un,true);
+  if(resultMode==='dict')addDictCount();
+  var modeLabel=resultMode==='listen'?'听写':'默写';
+  document.getElementById('resultTitle').textContent=isRetryWrong?'错词重默':(un+' '+modeLabel+'结果');
+  document.getElementById('resultScore').textContent=pct+'%';
+  document.getElementById('resultMeta').textContent='正确 '+correct+' / 总计 '+total+'，错误 '+wrong.length+' 个';
+  var wl=document.getElementById('resultWrong');
+  if(!wrong.length)wl.innerHTML='<p style="color:var(--su);font-size:15px">全部正确！太棒了！</p>';
+  else wl.innerHTML='<h4 style="margin-bottom:8px;color:var(--er)">错误列表</h4>'+wrong.map(function(w){return'<div class="wi"><span class="we">'+w.english+'</span><span>'+w.chinese+'</span><span class="wu">你写: '+w.ua+'</span></div>'}).join('');
+  showPage('resultPage');
+}
+function retryWrong(){
+  var wrong=resultMode==='listen'?listenWrong:dictWrong;if(!wrong.length){showToast('没有错词');return}
+  showPage('learnPage');
+  if(resultMode==='listen'){restartListen(wrong.map(function(w){return{english:w.english,chinese:w.chinese}}))}
+  else{restartDict(wrong.map(function(w){return{english:w.english,chinese:w.chinese}}))}
+}
+function restartDict(words){
+  dictWords=[...words].sort(function(){return Math.random()-.5});dictIdx=0;dictWrong=[];dictTotal=dictWords.length;dictCorrect=0;
+  isRetryWrong=true;resultMode='dict';document.getElementById('studyMode').style.display='none';document.getElementById('dictMode').style.display='block';document.getElementById('listenMode').style.display='none';
+  setModeUI('dict');renderDictWord();
+}
+function restartListen(words){
+  listenWords=[...words].sort(function(){return Math.random()-.5});listenIdx=0;listenWrong=[];listenTotal=listenWords.length;listenCorrect=0;
+  isRetryWrong=true;resultMode='listen';document.getElementById('studyMode').style.display='none';document.getElementById('dictMode').style.display='none';document.getElementById('listenMode').style.display='block';
+  setModeUI('listen');renderListenWord();
+}
+function restartCurrent(){
+  showPage('learnPage');resultMode==='listen'?startListen():startDict();
+}
+
+// 错词本
+function showWrongBook(){
+  var wb=getWrongBook(),entries=Object.values(wb).sort(function(a,b){return b.count-a.count});
+  var df=document.getElementById('wrongFilter'),units=[...new Set(entries.map(function(e){return e.unit}))];
+  df.innerHTML='<button class="ac" onclick="filterWrongBook(\'all\',event)">全部 ('+entries.length+')</button>'+units.map(function(u){return'<button onclick="filterWrongBook(\''+u+'\',event)">'+u+' ('+entries.filter(function(e){return e.unit===u}).length+')</button>'}).join('');
+  window._wrongEntries=entries;renderWrongBookTable(entries);showPage('wrongBookPage');
+}
+function filterWrongBook(unit,ev){
+  document.querySelectorAll('#wrongFilter button').forEach(function(b){b.classList.remove('ac')});ev.target.classList.add('ac');
+  var es=unit==='all'?window._wrongEntries:window._wrongEntries.filter(function(e){return e.unit===unit});renderWrongBookTable(es);
+}
+function renderWrongBookTable(entries){
+  var cd=document.getElementById('wrongContent');
+  if(!entries.length){cd.innerHTML='<div class="es"><div class="ei">&#127881;</div>暂无错词，继续保持！</div>';return}
+  cd.innerHTML='<table class="wt"><thead><tr><th>单元</th><th>英文</th><th>中文</th><th>错误次数</th><th>最近</th><th>操作</th></tr></thead><tbody>'+entries.map(function(e){
+    return'<tr><td>'+e.unit+'</td><td class="wc">'+e.english+'</td><td>'+e.chinese+'</td><td><span class="tm">'+e.count+'次</span></td><td>'+e.lastTime+'</td><td><button class="btn btn-sm btn-outline" onclick="retryOneWrong(\''+e.english.replace(/'/g,"\\'")+'\')">重默</button></td></tr>';
+  }).join('')+'</tbody></table><div style="margin-top:14px;text-align:center;display:flex;gap:8px;justify-content:center"><button class="btn btn-primary btn-sm" onclick="retryAllWrong()">重默全部</button><button class="btn btn-sm" style="background:#f39c12;color:#fff" onclick="clearWrongBook()">清空错词本</button></div>';
+}
+function retryOneWrong(english){
+  var wb=getWrongBook(),e=wb[english];if(!e)return;
+  var u=VOCAB.units.find(function(u){return u.unit_name===e.unit});
+  currentUnit=u?VOCAB.units.indexOf(u):0;
+  document.getElementById('learnTitle').textContent='错词重默';showPage('learnPage');resultMode='dict';
+  restartDict([{english:e.english,chinese:e.chinese}]);
+}
+function retryAllWrong(){
+  var wb=getWrongBook(),es=Object.values(wb);if(!es.length){showToast('错词本为空');return}
+  currentUnit=0;document.getElementById('learnTitle').textContent='错词重默';showPage('learnPage');resultMode='dict';
+  restartDict(es.map(function(e){return{english:e.english,chinese:e.chinese}}));
+}
+function clearWrongBook(){if(confirm('确定清空所有错词？')){localStorage.removeItem(wbk());showWrongBook();showToast('已清空')}}
+
+// 键盘
+document.addEventListener('keydown',function(e){
+  if(currentMode==='study'&&document.getElementById('studyMode').style.display!=='none'){
+    if(e.key==='ArrowLeft')prevWord();if(e.key==='ArrowRight')nextWord();
+  }
+  if(currentMode==='dict'&&document.getElementById('dictMode').style.display!=='none'&&e.key==='Enter'){
+    e.preventDefault();if(dictIdx<dictWords.length)checkDict();
+  }
+  if(currentMode==='listen'&&document.getElementById('listenMode').style.display!=='none'&&e.key==='Enter'){
+    e.preventDefault();if(listenIdx<listenWords.length)checkListen();
+  }
+});
+
+if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=function(){speechSynthesis.getVoices()}}
+renderHome();renderCheckin();
+</script>
+</body>
+</html>
